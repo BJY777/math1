@@ -1,0 +1,219 @@
+html_content = """<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>이차함수 그래프 시뮬레이터</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        body {
+            font-family: 'Malgun Gothic', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f8f9fa;
+            color: #333;
+        }
+        .container {
+            max-width: 850px;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+        h2 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 25px;
+        }
+        .section-title {
+            font-size: 1.05em;
+            font-weight: bold;
+            margin-top: 18px;
+            margin-bottom: 8px;
+            color: #34495e;
+            border-left: 4px solid #e74c3c;
+            padding-left: 8px;
+        }
+        .input-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+            background: #f1f2f6;
+            padding: 15px;
+            border-radius: 8px;
+        }
+        .input-box {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-width: 120px;
+        }
+        label {
+            font-size: 0.9em;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input {
+            padding: 8px 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 1em;
+        }
+        #result-box {
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 1.2em;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        /* 판별식 결과에 따른 디자인 스타일 */
+        .roots-two { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .roots-one { background-color: #cce5ff; color: #004085; border: 1px solid #b8daff; }
+        .roots-none { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        #graph {
+            width: 100%;
+            height: 500px;
+            margin-top: 20px;
+            border-radius: 8px;
+            border: 1px solid #eaeed1;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>이차함수 시뮬레이터 (y = ax² + bx + c)</h2>
+    
+    <div class="section-title">1. 계수 설정 (a, b, c)</div>
+    <div class="input-group">
+        <div class="input-box">
+            <label for="input-a">a 값</label>
+            <input type="number" id="input-a" value="1" step="0.1">
+        </div>
+        <div class="input-box">
+            <label for="input-b">b 값</label>
+            <input type="number" id="input-b" value="0" step="0.1">
+        </div>
+        <div class="input-box">
+            <label for="input-c">c 값</label>
+            <input type="number" id="input-c" value="0" step="0.1">
+        </div>
+    </div>
+
+    <div class="section-title">2. 그래프를 표시할 x축 범위 설정</div>
+    <div class="input-group" style="background: #fff5f5;">
+        <div class="input-box">
+            <label for="input-xmin">최소 x값</label>
+            <input type="number" id="input-xmin" value="-5">
+        </div>
+        <div class="input-box">
+            <label for="input-xmax">최대 x값</label>
+            <input type="number" id="input-xmax" value="5">
+        </div>
+    </div>
+
+    <div id="result-box">결과를 계산 중입니다...</div>
+    
+    <div id="graph"></div>
+</div>
+
+<script>
+    function drawQuadraticGraph() {
+        // 입력받은 유저 설정값 가져오기
+        const a = parseFloat(document.getElementById('input-a').value) || 0;
+        const b = parseFloat(document.getElementById('input-b').value) || 0;
+        const c = parseFloat(document.getElementById('input-c').value) || 0;
+        
+        // 유저가 설정한 x값의 범위
+        const xMin = parseFloat(document.getElementById('input-xmin').value) || -5;
+        const xMax = parseFloat(document.getElementById('input-xmax').value) || 5;
+
+        // [기능 1] 판별식 (b^2 - 4ac) 대입 및 조건 처리
+        const D = (b * b) - (4 * a * c);
+        const resultBox = document.getElementById('result-box');
+        
+        if (D > 0) {
+            resultBox.innerText = "서로 다른 두 실근을 가진다";
+            resultBox.className = "roots-two";
+        } else if (D === 0) {
+            resultBox.innerText = "중근을 갖는다";
+            resultBox.className = "roots-one";
+        } else {
+            resultBox.innerText = "허근을 갖는다";
+            resultBox.className = "roots-none";
+        }
+
+        // [기능 2] 유저가 설정한 범위에 맞춰 그래프 배열 데이터 생성
+        let xValues = [];
+        let yValues = [];
+
+        const points = 500; // 곡선을 부드럽게 표현하기 위한 점의 개수
+        const step = (xMax - xMin) / points;
+
+        for (let i = 0; i <= points; i++) {
+            let currentX = xMin + (i * step);
+            // 부동소수점 오차 최소화를 위해 10번째 자리에서 반올림 처리
+            currentX = Math.round(currentX * 1e10) / 1e10; 
+            let currentY = (a * currentX * currentX) + (b * currentX) + c;
+            
+            xValues.push(currentX);
+            yValues.push(currentY);
+        }
+
+        // 유저 설정 범위의 그래프 스타일 (눈에 띄는 붉은색 계열로 지정)
+        const traceRange = {
+            x: xValues,
+            y: yValues,
+            mode: 'lines',
+            name: '설정된 범위의 함수',
+            line: { color: '#e74c3c', width: 4 } 
+        };
+
+        const data = [traceRange];
+
+        // [수정 완] 자바스크립트 주석 오류 수정 및 레이아웃 디테일 강화
+        const layout = {
+            xaxis: {
+                title: 'X축',
+                zeroline: true,      
+                zerolinecolor: '#2c3e50',
+                zerolinewidth: 2,
+                showgrid: true,       
+                gridcolor: '#e2e8f0',
+                range: [xMin - 1, xMax + 1],
+                tickmode: 'auto',     // 축 숫자가 수학적 스케일에 맞게 자동 분할되도록 설정
+                nticks: 11            // 그리드 숫자 간격 밀도 최적화
+            },
+            yaxis: {
+                title: 'Y축',
+                zeroline: true,      
+                zerolinecolor: '#2c3e50',
+                zerolinewidth: 2,
+                showgrid: true,
+                gridcolor: '#e2e8f0'
+            },
+            margin: { t: 30, b: 40, l: 50, r: 30 },
+            hovermode: 'closest'
+        };
+
+        // 화면에 최종 플롯
+        Plotly.newPlot('graph', data, layout);
+    }
+
+    // 모든 input 입력창의 값이 바뀔 때마다 실시간(Real-time)으로 그래프 리렌더링
+    const allInputs = document.querySelectorAll('input');
+    allInputs.forEach(input => {
+        input.addEventListener('input', drawQuadraticGraph);
+    });
+
+    // 웹페이지 로드 시 처음 그래프 초기화
+    window.onload = drawQuadraticGraph;
+</script>
+
+</body>
+</html>
+"""
